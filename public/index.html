@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LongTail Radar — Solana Narrative &amp; Momentum Analytics</title>
+<meta name="description" content="What is actually moving in the Solana long tail? Narrative rotation, momentum anomalies and an auto-written daily brief, powered by the CoinGecko API.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='none' stroke='%2314f195' stroke-width='8'/%3E%3Ccircle cx='50' cy='50' r='8' fill='%239945ff'/%3E%3Cpath d='M50 50 L84 22' stroke='%2314f195' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#14f195" stroke-width="7"/><circle cx="50" cy="50" r="26" fill="none" stroke="#2a3550" stroke-width="4"/><circle cx="50" cy="50" r="8" fill="#9945ff"/><path d="M50 50 L84 22" stroke="#14f195" stroke-width="7" stroke-linecap="round"/></svg>
+    <div>
+      <h1>LongTail Radar</h1>
+      <p class="tagline">Solana narrative rotation &amp; momentum anomalies — what the numbers mean, not just the numbers.</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span id="data-status" class="status-pill">loading…</span>
+    <button id="refresh-btn" class="btn ghost" type="button">↻ Refresh</button>
+    <button id="brief-btn" class="btn primary" type="button">🗞 Daily Brief</button>
+  </div>
+</header>
+
+<div id="snapshot-banner" class="banner hidden"></div>
+
+<main>
+  <!-- KPI strip -->
+  <section class="kpis" id="kpis" aria-label="Market overview"></section>
+
+  <!-- Insight feed -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>📡 Radar signals <span class="sub">auto-generated from live CoinGecko data</span></h2>
+      <span class="hint">Every signal shows the numbers behind it. No black box.</span>
+    </div>
+    <div id="signals" class="signals"></div>
+  </section>
+
+  <!-- Narrative rotation -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>🧭 Narrative rotation <span class="sub">Solana sectors by market cap, 24h change &amp; share of ecosystem</span></h2>
+    </div>
+    <div id="narratives" class="narratives"></div>
+  </section>
+
+  <div class="grid-2">
+    <section class="panel">
+      <div class="panel-head"><h2>🔥 Top gainers <span class="sub">24h, Solana ecosystem</span></h2></div>
+      <ol id="gainers" class="movers"></ol>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>🧊 Top losers <span class="sub">24h, Solana ecosystem</span></h2></div>
+      <ol id="losers" class="movers"></ol>
+    </section>
+  </div>
+
+  <!-- Token table -->
+  <section class="panel">
+    <div class="panel-head wrap">
+      <h2>🪙 Solana long tail <span class="sub" id="table-count"></span></h2>
+      <div class="controls">
+        <input id="search" type="search" placeholder="Search name or symbol…" aria-label="Search tokens">
+        <select id="filter" aria-label="Filter">
+          <option value="all">All tokens</option>
+          <option value="gainers">24h gainers only</option>
+          <option value="losers">24h losers only</option>
+          <option value="hot">High turnover (vol/mcap &gt; 20%)</option>
+          <option value="watchlist">★ My watchlist</option>
+        </select>
+        <select id="mincap" aria-label="Minimum market cap">
+          <option value="0">Any market cap</option>
+          <option value="10000000">Mcap &gt; $10M</option>
+          <option value="100000000">Mcap &gt; $100M</option>
+          <option value="1000000000">Mcap &gt; $1B</option>
+        </select>
+        <label class="hint" style="align-self:center"><input id="hide-stables" type="checkbox" checked> Hide stablecoins</label>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="tokens">
+        <thead><tr>
+          <th class="sortable" data-key="market_cap_rank">#</th>
+          <th>Token</th>
+          <th class="sortable num" data-key="current_price">Price</th>
+          <th class="sortable num" data-key="price_change_percentage_1h_in_currency">1h</th>
+          <th class="sortable num" data-key="price_change_percentage_24h_in_currency">24h</th>
+          <th class="sortable num" data-key="price_change_percentage_7d_in_currency">7d</th>
+          <th class="sortable num" data-key="market_cap">Market cap</th>
+          <th class="sortable num" data-key="total_volume">Volume 24h</th>
+          <th class="sortable num" data-key="turnover" title="24h volume ÷ market cap — how hard the float is churning">Turnover</th>
+          <th class="sortable num" data-key="momentum" title="Weighted 1h/24h/7d trend + turnover. See README for formula.">Momentum</th>
+          <th>Last 7 days</th>
+          <th></th>
+        </tr></thead>
+        <tbody id="token-rows"></tbody>
+      </table>
+    </div>
+    <p class="hint">Click a token for its chart, Solana mint address and explorer links. ★ adds it to your watchlist (stored locally).</p>
+  </section>
+
+  <div class="grid-2">
+    <section class="panel">
+      <div class="panel-head"><h2>🌊 Trending onchain pools <span class="sub">Solana DEX pools, via CoinGecko onchain</span></h2></div>
+      <div id="pools"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>👀 Trending searches <span class="sub">what the crowd is looking at</span></h2></div>
+      <div id="trending"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <p>Data by <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a> · Solana mint &amp; explorer links via
+  <a href="https://solscan.io" target="_blank" rel="noopener">Solscan</a> / <a href="https://explorer.solana.com" target="_blank" rel="noopener">Solana Explorer</a>.
+  LongTail Radar is an analytics tool, not financial advice.</p>
+  <p class="hint" id="updated-at"></p>
+</footer>
+
+<!-- Token detail modal -->
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <button id="modal-close" class="btn ghost close" type="button">✕</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- Daily brief modal -->
+<div id="brief-modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-card wide">
+    <button id="brief-close" class="btn ghost close" type="button">✕</button>
+    <h2>🗞 Solana Long Tail — Daily Brief</h2>
+    <p class="hint">Auto-written from the same live data on this page. Copy it into a newsletter, thread or channel post.</p>
+    <pre id="brief-text"></pre>
+    <div class="row">
+      <button id="brief-copy" class="btn primary" type="button">Copy brief</button>
+      <button id="brief-download" class="btn ghost" type="button">Download .md</button>
+      <span id="brief-copied" class="hint"></span>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
