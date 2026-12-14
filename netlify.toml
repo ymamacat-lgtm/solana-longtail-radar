@@ -1,0 +1,8 @@
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/api/cg"
+  to = "/.netlify/functions/cg"
+  status = 200
